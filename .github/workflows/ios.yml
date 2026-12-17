@@ -1,0 +1,40 @@
+name: Cage iOS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Lee-xeo/Claude-Cage
+          ref: b41757fc1be76133ceec25cb75b6af043a332558 # v0.2.6
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: mobile/bindings/go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix ui
+      - run: bash mobile/build.sh ios
+        env:
+          CAGE_APP_ID: io.github.4ikz.cagemobile
+      - name: Package and check device IPA
+        run: |
+          mkdir Payload
+          app=Payload/CageMobile.app
+          ditto mobile/.build/ios/products/Debug-iphoneos/CageMobile.app "$app"
+          plutil -lint "$app/Info.plist"
+          lipo -verify_arch arm64 "$app/CageMobile"
+          ditto -c -k --keepParent Payload CageMobile-0.2.6-unsigned.ipa
+          unzip -tq CageMobile-0.2.6-unsigned.ipa
+          shasum -a 256 CageMobile-0.2.6-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CageMobile-unsigned
+          path: CageMobile-0.2.6-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
