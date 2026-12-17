@@ -28,7 +28,7 @@ jobs:
           app=Payload/CageMobile.app
           ditto mobile/.build/ios/products/Debug-iphoneos/CageMobile.app "$app"
           plutil -lint "$app/Info.plist"
-          lipo -verify_arch arm64 "$app/CageMobile"
+          lipo "$app/CageMobile" -verify_arch arm64
           ditto -c -k --keepParent Payload CageMobile-0.2.6-unsigned.ipa
           unzip -tq CageMobile-0.2.6-unsigned.ipa
           shasum -a 256 CageMobile-0.2.6-unsigned.ipa
